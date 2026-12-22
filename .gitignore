@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+
+simulation/sonuclar/
+simulation/trafik_verileri.jsonl
+simulation/trafik_analiz.jsonl
