@@ -176,3 +176,9 @@ def test_validate_raw_record_accepts_teammate_turkish_schema() -> None:
     assert clean2["total_waiting_time_sec"] == 75.0
     assert clean2["avg_speed_mps"] == 3.2
     assert clean2["source_ts_ms"] > 0
+
+
+def test_streaming_uses_append_mode_for_deduplicated_windows() -> None:
+    streaming_src = (REPO_ROOT / "spark" / "streaming.py").read_text(encoding="utf-8")
+    assert 'windowed.writeStream.outputMode("append")' in streaming_src
+    assert 'windowed.writeStream.outputMode("update")' not in streaming_src
