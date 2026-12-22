@@ -1,0 +1,18 @@
+\section{Veri Platformu, Akış Analizi, Depolama ve Görselleştirme}
+
+\subsection{Yazılım Mimarisi ve Veri Akışı}
+Sistem; analiz ve kontrol katmanlarının birbirinden tamamen ayrıldığı servis tabanlı bir mimariyle Docker Compose üzerinde ortak \texttt{traffic-net} ağında çalışmaktadır. Kafka konu adları, pencere süresi, kavşak kimlikleri (\texttt{K1}, \texttt{K2}, \texttt{K3}) ve veritabanı bağlantı bilgileri kod içine gömülmeksizin \texttt{.env} ve \texttt{config/platform.yaml} üzerinden yönetilmektedir.
+
+\subsection{Apache Kafka ve Spark Structured Streaming}
+8--12 GB bellekli ortamlarda kararlılık amacıyla Kafka, ZooKeeper gerektirmeyen KRaft modunda (\texttt{mem\_limit: 512m}) kurulmuştur. \texttt{kafka/init\_topics.sh} betiği \texttt{traffic.raw}, \texttt{traffic.metrics}, \texttt{traffic.commands} ve \texttt{traffic.events} konularını otomatik oluşturur.
+
+Analiz katmanında \texttt{spark/streaming.py}, \texttt{local[2]} ve \texttt{512m} sürücü belleğiyle (\texttt{mem\_limit: 960m}) çalışır ve hiçbir kontrol/TraCI mantığı içermez. \texttt{spark/aggregations.py} modülü bozuk JSON veya aralık dışı kayıtları akışı durdurmadan ayırır, \texttt{10} saniyelik \textit{tumbling} pencerelerde kuyruk uzunluğu, ortalama bekleme süresi, ortalama hız (m/s), doluluk (\%) ve throughput metriklerini hesaplayarak \texttt{traffic.metrics} konusuna aktarır.
+
+\subsection{ClickHouse Depolama ve Uçtan Uca Gecikme}
+\texttt{clickhouse/low\_memory.xml} yapılandırmasıyla bellek tavanı \texttt{512 MB} ile sınırlandırılmıştır. \texttt{clickhouse/writer.py} servisi \texttt{traffic.metrics}, \texttt{traffic.commands} ve \texttt{traffic.events} konularını dinleyerek \texttt{decision\_id} eşleştirmesiyle uçtan uca gecikmeyi $\text{applied\_ts\_ms} - \text{source\_ts\_ms}$ biçiminde kaydeder.
+
+\subsection{Grafana Canlı Paneli ve Sistem Değerlendirme Modülü}
+Otomatik yüklenen Grafana paneli (\texttt{grafana/dashboards/adaptive\_traffic\_overview.json}); \texttt{K1--K3} güncel durumunu, etkin sinyal planını, kuyruk/bekleme serilerini, gerçekleşen kontrol değişikliklerinin zaman çizelgesini, uçtan uca gecikmeyi, kayıt/saniye hızını ve veri akış sürekliliğini canlı olarak gösterir. Deney sonrası \texttt{monitoring/system\_metrics.py} ve \texttt{monitoring/comparison.py} betikleri 18 koşuluk ortalama/standart sapma/yüzde iyileşme tablolarını ve grafikleri üretir.
+
+\subsection{Kullanılan Veri Platformu Teknolojileri}
+Apache Kafka (\texttt{3.8.1}), Apache Spark (\texttt{3.5.3}, \texttt{spark-sql-kafka-0-10}), ClickHouse (\texttt{24.8-alpine}), Grafana OSS (\texttt{11.2.2-alpine}, \texttt{grafana-clickhouse-datasource}) ve Python kütüphaneleri (\texttt{kafka-python-ng}, \texttt{PyYAML}, \texttt{requests}, \texttt{pandas}, \texttt{numpy}, \texttt{matplotlib}, \texttt{pytest}).
