@@ -16,21 +16,29 @@ from koordinasyon import (
 
 klasor = Path(__file__).resolve().parent
 
-# senaryo, süre ve algoritma seçimi
+# çalışma seçenekleri
 senaryo = sys.argv[1].upper()
 sure = int(sys.argv[2])
 algoritma = sys.argv[3] if len(sys.argv) > 3 else "sabit"
 
+kafka_acik = "--kafka" in sys.argv[4:]
+gorsel = "--gui" in sys.argv[4:]
+deneme = "--deneme" in sys.argv[4:]
+seed = 42
+
+if "--seed" in sys.argv[4:]:
+    seed = int(sys.argv[sys.argv.index("--seed") + 1])
+
 baslangic = datetime.now(timezone.utc).replace(microsecond=0)
 baslangic = baslangic - timedelta(seconds=baslangic.second % 10)
 
-deney_id = f"{senaryo}-{algoritma}-42-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+deney_id = f"{senaryo}-{algoritma}-{seed}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
 
 with open(klasor / "kavsaklar.json", encoding="utf-8") as dosya:
     kavsaklar = json.load(dosya)
 
 
-# şerit bazlı trafik verilerini oku
+# şerit verilerini oku
 def serit_verisi(kavsak, kimlik, serit, zaman):
 
     araclar = traci.lane.getLastStepVehicleIDs(serit)
@@ -53,7 +61,7 @@ def serit_verisi(kavsak, kimlik, serit, zaman):
 
     olcum_zamani = baslangic + timedelta(seconds=zaman)
 
-    veri = {
+    return {
         "deney_id": deney_id,
         "senaryo": senaryo,
         "algoritma": algoritma,
@@ -74,20 +82,28 @@ def serit_verisi(kavsak, kimlik, serit, zaman):
         "faz": traci.trafficlight.getPhase(kimlik)
     }
 
-    return veri
 
-
-# seçilen senaryoyu başlat
+# senaryo ve sonuç klasörü
 config = klasor / f"{senaryo.lower()}.sumocfg"
 
 sonuc_klasoru = klasor / "sonuclar"
-sonuc_klasoru.mkdir(exist_ok=True)
-
 deney_adi = f"{senaryo}-{algoritma}"
 
-traci.start([
-    "sumo",
+if kafka_acik or deneme or gorsel or seed != 42:
+    sonuc_klasoru = sonuc_klasoru / "denemeler"
+    deney_adi = deney_id
+
+sonuc_klasoru.mkdir(parents=True, exist_ok=True)
+
+# SUMO çalışma biçimi
+sumo_komutu = ["sumo"]
+
+if gorsel:
+    sumo_komutu = ["sumo-gui", "--start"]
+
+traci.start(sumo_komutu + [
     "-c", str(config),
+    "--seed", str(seed),
     "--no-step-log", "true",
     "--duration-log.statistics", "true",
     "--statistic-output",
@@ -98,15 +114,26 @@ traci.start([
     "--device.emissions.probability", "1.0"
 ])
 
+producer = None
+
 try:
+
+    # Kafka bağlantısı
+    if kafka_acik:
+
+        from producer import TrafikProducer
+
+        producer = TrafikProducer()
+        print("Kafka bağlantısı kuruldu.")
+
+    else:
+        print("Yerel çalışma modu aktif.")
 
     kontrol = None
 
-    # adaptif kontrol seçildiyse algoritmayı hazırla
     if algoritma in ["adaptif", "adaptif_koordineli"]:
         kontrol = kontrol_hazirla(kavsaklar)
 
-    # koordineli sistemleri hazırla
     if algoritma == "sabit_koordineli":
         sabit_koordinasyon(kavsaklar)
 
@@ -141,7 +168,6 @@ try:
                 for serit in seritler[ad]:
 
                     veri = serit_verisi(ad, kimlik, serit, zaman)
-
                     anlik_veriler.append(veri)
 
                     cikti.write(
@@ -150,7 +176,11 @@ try:
 
                     kayit_sayisi += 1
 
-            # seçilen adaptif algoritmayı çalıştır
+            # Kafka'ya ham trafik verisi gönder
+            if producer is not None:
+                producer.gonder(anlik_veriler)
+
+            # yerel adaptif algoritmayı çalıştır
             if algoritma == "adaptif_koordineli":
 
                 koordineli_kontrol_et(
@@ -169,4 +199,10 @@ try:
     print("Veri toplama tamamlandı.")
 
 finally:
-    traci.close()
+
+    try:
+        if producer is not None:
+            producer.kapat()
+
+    finally:
+        traci.close()
