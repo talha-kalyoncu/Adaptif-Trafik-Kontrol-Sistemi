@@ -153,7 +153,7 @@ def main() -> None:
     )
 
     metrics_query = (
-        windowed.writeStream.outputMode("update")
+        windowed.writeStream.outputMode("append")
         .foreachBatch(publish_windowed)
         .option("checkpointLocation", "/tmp/spark-checkpoint-metrics")
         .trigger(processingTime=f"{cfg.trigger_interval_sec} seconds")
