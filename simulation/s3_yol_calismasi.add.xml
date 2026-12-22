@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<additional>
+    <rerouter id="yol_calismasi" edges="1560971679#0">
+        <interval begin="600" end="1200">
+            <closingLaneReroute id="1560971679#0_0"
+                                disallow="all"/>
+        </interval>
+    </rerouter>
+</additional>

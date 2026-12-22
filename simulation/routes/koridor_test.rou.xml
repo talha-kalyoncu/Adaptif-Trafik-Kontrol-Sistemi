@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-22T13:16:58.267165+03:00 by Eclipse SUMO duarouter 1.29.0
+<duarouterConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/duarouterConfiguration.xsd">
+
+    <input>
+        <net-file value="simulation/network/nuhkuyusu.net.xml"/>
+        <route-files value="simulation/routes/koridor_test.trips.xml"/>
+    </input>
+
+    <output>
+        <output-file value="simulation/routes/koridor_test.rou.xml"/>
+    </output>
+
+</duarouterConfiguration>
+-->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <vehicle id="A_B" depart="0.00">
+        <route edges="829649243#1 664121460#0 25519458#0 25519458#4 1560971682#0 1560971679#0 926331558#0 926331558#1 682015750#0"/>
+    </vehicle>
+    <vehicle id="B_A" depart="0.00">
+        <route edges="926331556#1 926331556#3 926331559#0 926331559#1 1560971678 1560971681#0 25519809#0 25519809#1 25519809#5 25519809#6 25519809#8 25519809#9 25550482#0 682015751#0 682015752#0"/>
+    </vehicle>
+</routes>

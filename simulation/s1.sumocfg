@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <input>
+        <net-file value="network/nuhkuyusu.net.xml"/>
+        <route-files value="routes/s1.rou.xml,routes/arka_plan.rou.xml"/>
+                
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="2400"/>
+    </time>
+    <random_number>
+        <seed value="42"/>
+    </random_number>
+</configuration>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<routes>
+    <trip id="A_B" depart="0"
+          from="829649243#1"
+          to="682015750#0"/>
+
+    <trip id="B_A" depart="0"
+          from="926331556#1"
+          to="682015752#0"/>
+</routes>
