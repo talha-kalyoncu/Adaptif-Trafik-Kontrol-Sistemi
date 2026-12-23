@@ -1,13 +1,14 @@
 <clickhouse>
-    <!-- Low-memory profile tuned for 8-12 GB RAM hosts (512 MB server cap) -->
-    <max_server_memory_usage>536870912</max_server_memory_usage>
-    <max_server_memory_usage_to_ram_ratio>0.6</max_server_memory_usage_to_ram_ratio>
+    <!-- Low-memory profile tuned for 8-12 GB RAM hosts (640 MiB server cap) -->
+    <max_server_memory_usage>671088640</max_server_memory_usage>
+    <max_server_memory_usage_to_ram_ratio>0.85</max_server_memory_usage_to_ram_ratio>
     <max_concurrent_queries>24</max_concurrent_queries>
     <mark_cache_size>67108864</mark_cache_size>
     <uncompressed_cache_size>33554432</uncompressed_cache_size>
-    <background_pool_size>4</background_pool_size>
 
     <!-- Disable heavy internal observability tables to conserve RAM & disk -->
+    <query_log remove="1"/>
+    <error_log remove="1"/>
     <trace_log remove="1"/>
     <query_thread_log remove="1"/>
     <metric_log remove="1"/>
