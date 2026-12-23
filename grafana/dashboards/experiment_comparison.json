@@ -1,0 +1,974 @@
+{
+  "id": null,
+  "uid": "grup41-deney-karsilastirma",
+  "title": "Grup 41 - Deneysel Performans Karşılaştırması",
+  "tags": [
+    "grup41",
+    "deney",
+    "performans"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "scenario",
+        "label": "Senaryo",
+        "type": "custom",
+        "query": "S1,S2,S3",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "S1",
+            "value": "S1",
+            "selected": false
+          },
+          {
+            "text": "S2",
+            "value": "S2",
+            "selected": false
+          },
+          {
+            "text": "S3",
+            "value": "S3",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "seed",
+        "label": "Tohum",
+        "type": "custom",
+        "query": "42,43,44",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "42",
+            "value": "42",
+            "selected": false
+          },
+          {
+            "text": "43",
+            "value": "43",
+            "selected": false
+          },
+          {
+            "text": "44",
+            "value": "44",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Deney tasarımı",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Üsküdar · Nuhkuyusu Caddesi · 5 kavşak / 29 şerit**  \n18 yerel SUMO koşusu: 3 senaryo × 2 kontrol × 3 tohum (42–44), her koşu 2.400 simülasyon saniyesi.  \n**S1:** normal · **S2:** 600–1.200 sn talep artışı · **S3:** 600–1.200 sn şerit kapanması.  \nKaynak: `results/summary_18_runs.csv`. Bunlar yerel analiz deneyleridir; canlı Kafka/Docker koşusunun ölçümleri değildir."
+      }
+    },
+    {
+      "id": 2,
+      "type": "barchart",
+      "title": "Ortalama bekleme süresi (sn)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Düşük değer daha iyi.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(wait, mode='fixed') AS f, avgIf(wait, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "barchart",
+      "title": "Ortalama kuyruk uzunluğu (araç)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Düşük değer daha iyi.",
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(queue, mode='fixed') AS f, avgIf(queue, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "barchart",
+      "title": "Ortalama seyahat süresi (sn)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Düşük değer daha iyi.",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(travel, mode='fixed') AS f, avgIf(travel, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "Araç geçiş kapasitesi (araç/saat)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Yüksek değer daha iyi.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(throughput, mode='fixed') AS f, avgIf(throughput, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Ortalama hız (m/s)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Yüksek değer daha iyi.",
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(speed, mode='fixed') AS f, avgIf(speed, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocityms",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "Araç başına duruş (duruş/araç)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Düşük değer daha iyi.",
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(stops, mode='fixed') AS f, avgIf(stops, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Toplam CO₂ emisyonu (kg)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Düşük değer daha iyi.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(co2, mode='fixed') AS f, avgIf(co2, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Ortalama zaman kaybı (sn)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Düşük değer daha iyi.",
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(loss, mode='fixed') AS f, avgIf(loss, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Maksimum toplam kuyruk (araç)",
+      "description": "Seçilen tohumların aritmetik ortalaması. Düşük değer daha iyi.",
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, round(f,2) AS `Sabit`, round(a,2) AS `Adaptif` FROM (SELECT scenario, avgIf(peak, mode='fixed') AS f, avgIf(peak, mode='adaptive') AS a FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) ORDER BY Senaryo"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sabit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8FA4B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Adaptif"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37B99A"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Senaryo",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Karşılaştırma ve yüzde iyileşme",
+      "description": "Pozitif iyileşme daha iyi, negatif daha kötü, sıfır değişim yok. SS: popülasyon standart sapması.",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 13
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT * FROM (SELECT scenario AS Senaryo, 'Ortalama bekleme süresi' AS Metrik, 'sn' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (f-a) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(wait, mode='fixed') AS f, avgIf(wait, mode='adaptive') AS a, stddevPopIf(wait, mode='fixed') AS sf, stddevPopIf(wait, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Ortalama kuyruk uzunluğu' AS Metrik, 'araç' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (f-a) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(queue, mode='fixed') AS f, avgIf(queue, mode='adaptive') AS a, stddevPopIf(queue, mode='fixed') AS sf, stddevPopIf(queue, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Ortalama seyahat süresi' AS Metrik, 'sn' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (f-a) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(travel, mode='fixed') AS f, avgIf(travel, mode='adaptive') AS a, stddevPopIf(travel, mode='fixed') AS sf, stddevPopIf(travel, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Araç geçiş kapasitesi' AS Metrik, 'araç/saat' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (a-f) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(throughput, mode='fixed') AS f, avgIf(throughput, mode='adaptive') AS a, stddevPopIf(throughput, mode='fixed') AS sf, stddevPopIf(throughput, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Ortalama hız' AS Metrik, 'm/s' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (a-f) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(speed, mode='fixed') AS f, avgIf(speed, mode='adaptive') AS a, stddevPopIf(speed, mode='fixed') AS sf, stddevPopIf(speed, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Araç başına duruş' AS Metrik, 'duruş/araç' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (f-a) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(stops, mode='fixed') AS f, avgIf(stops, mode='adaptive') AS a, stddevPopIf(stops, mode='fixed') AS sf, stddevPopIf(stops, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Toplam CO₂ emisyonu' AS Metrik, 'kg' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (f-a) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(co2, mode='fixed') AS f, avgIf(co2, mode='adaptive') AS a, stddevPopIf(co2, mode='fixed') AS sf, stddevPopIf(co2, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Ortalama zaman kaybı' AS Metrik, 'sn' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (f-a) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(loss, mode='fixed') AS f, avgIf(loss, mode='adaptive') AS a, stddevPopIf(loss, mode='fixed') AS sf, stddevPopIf(loss, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario) UNION ALL SELECT scenario AS Senaryo, 'Maksimum toplam kuyruk' AS Metrik, 'araç' AS Birim, round(f,2) AS Sabit, round(a,2) AS Adaptif, round(100 * (f-a) / nullIf(f,0), 2) AS `İyileşme (%)`, round(sf,2) AS `Sabit SS`, round(sa,2) AS `Adaptif SS` FROM (SELECT scenario, avgIf(peak, mode='fixed') AS f, avgIf(peak, mode='adaptive') AS a, stddevPopIf(peak, mode='fixed') AS sf, stddevPopIf(peak, mode='adaptive') AS sa FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) GROUP BY scenario)) ORDER BY Senaryo, Metrik"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "İyileşme (%)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "gray",
+                      "value": 0
+                    },
+                    {
+                      "color": "green",
+                      "value": 1e-05
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Ham deney sonuçları (tohum bazında)",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "queryType": "sql",
+          "rawSql": "SELECT scenario AS Senaryo, if(mode='fixed','Sabit','Adaptif') AS `Yöntem`, seed AS Tohum, duration AS `Süre (sn)`, wait AS `Bekleme (sn)`, queue AS `Kuyruk (araç)`, travel AS `Seyahat (sn)`, throughput AS `Araç/saat`, speed AS `Hız (m/s)`, round(stops,2) AS Duruş, co2 AS `CO₂ (kg)`, loss AS `Zaman kaybı (sn)`, peak AS `Maks. kuyruk` FROM values('scenario String, mode String, seed UInt32, duration UInt32, wait Float64, queue Float64, travel Float64, throughput Float64, speed Float64, stops Float64, co2 Float64, loss Float64, peak Float64', ('S1', 'fixed', 42, 2400, 45.08, 10.89, 145.32, 1350.0, 9.66, 1.8522222222222222, 372.27, 73.19, 39.0), ('S1', 'adaptive', 42, 2400, 33.22, 7.84, 133.2, 1350.0, 10.55, 1.8311111111111111, 356.89, 61.07, 33.0), ('S1', 'fixed', 43, 2400, 43.87, 10.5, 143.44, 1350.0, 9.8, 1.8055555555555556, 368.83, 71.53, 37.0), ('S1', 'adaptive', 43, 2400, 36.51, 8.33, 137.35, 1350.0, 10.3, 1.9633333333333334, 365.64, 65.44, 36.0), ('S1', 'fixed', 44, 2400, 44.92, 10.58, 144.99, 1350.0, 9.71, 1.8633333333333333, 370.62, 72.77, 39.0), ('S1', 'adaptive', 44, 2400, 30.91, 7.58, 129.13, 1350.0, 10.84, 1.691111111111111, 346.8, 56.91, 33.0), ('S2', 'fixed', 42, 2400, 62.96, 15.77, 172.76, 1675.5, 8.67, 2.4341987466427932, 519.02, 99.81, 82.0), ('S2', 'adaptive', 42, 2400, 40.3, 11.88, 143.82, 1675.5, 9.96, 1.973142345568487, 461.11, 70.86, 86.0), ('S2', 'fixed', 43, 2400, 61.55, 15.52, 170.36, 1675.5, 8.79, 2.343777976723366, 512.87, 97.57, 82.0), ('S2', 'adaptive', 43, 2400, 43.96, 10.93, 147.29, 1675.5, 9.83, 2.0, 468.17, 74.54, 66.0), ('S2', 'fixed', 44, 2400, 63.2, 15.53, 172.44, 1675.5, 8.7, 2.411817367949866, 517.21, 99.24, 83.0), ('S2', 'adaptive', 44, 2400, 40.77, 10.6, 145.33, 1675.5, 9.89, 2.0940017905102954, 463.31, 72.15, 61.0), ('S3', 'fixed', 42, 2400, 45.99, 10.95, 147.5, 1350.0, 9.54, 1.9233333333333333, 375.94, 75.37, 40.0), ('S3', 'adaptive', 42, 2400, 32.55, 7.84, 132.96, 1350.0, 10.51, 1.83, 357.08, 60.84, 33.0), ('S3', 'fixed', 43, 2400, 44.2, 10.83, 145.25, 1350.0, 9.66, 1.8866666666666667, 372.97, 73.34, 41.0), ('S3', 'adaptive', 43, 2400, 34.8, 8.25, 135.6, 1350.0, 10.39, 1.9322222222222223, 362.81, 63.7, 36.0), ('S3', 'fixed', 44, 2400, 45.58, 10.81, 146.95, 1350.0, 9.58, 1.92, 374.48, 74.74, 40.0), ('S3', 'adaptive', 44, 2400, 31.75, 6.96, 131.63, 1350.0, 10.62, 1.771111111111111, 353.23, 59.41, 30.0)) WHERE scenario IN (${scenario:sqlstring}) AND seed IN (${seed:csv}) ORDER BY scenario,seed,mode DESC"
+        }
+      ]
+    }
+  ]
+}
