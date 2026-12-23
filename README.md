@@ -16,6 +16,14 @@ Bu depo, **Docker Compose**, **Apache Kafka (KRaft)**, **Apache Spark Structured
 | `traffic.commands` | Üye 1 → Üye 1 *(Üye 2 kaydeder)* | Eşik tabanlı karar komutları |
 | `traffic.events` | Üye 1 → Üye 2 | Gerçekleşen plan değişiklikleri ve uygulanma zamanı |
 
+### Kafka Bağlantı Bilgileri (Host vs. Docker)
+| Ortam | Bootstrap Adresi | Açıklama |
+| :--- | :--- | :--- |
+| Host makine (yerel Python / SUMO) | `localhost:9092` | `simulation/trafik_verisi.py --kafka` ve `kafka/test_connection.py` |
+| Docker ağı içi (`traffic-net`) | `kafka:29092` | Konteyner içi servisler (`spark`, `clickhouse-writer`, `simulation`, `controller`) |
+
+Yalnızca Kafka'yı başlatmak için: `docker compose up -d kafka kafka-init` (ayrıntılar: [kafka/README.md](kafka/README.md)).
+
 ### Düşük Bellek Profili (8–12 GB RAM Uyumlu)
 - KRaft Kafka (`512m`), Alpine ClickHouse (`640m`, 512 MB sunucu tavanı), `clickhouse-writer` (`128m`), Spark `local[2]` (`960m`, `driver-memory 512m`), Alpine Grafana (`200m`).
 
