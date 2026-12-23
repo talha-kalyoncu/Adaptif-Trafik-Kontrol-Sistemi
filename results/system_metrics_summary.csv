@@ -1,0 +1,2 @@
+run_id,applied_switches,mean_e2e_latency_ms,median_e2e_latency_ms,p95_e2e_latency_ms,max_e2e_latency_ms,avg_records_per_sec,total_records,malformed_records,malformed_record_pct,observed_windows,expected_windows,window_continuity_pct
+S2-adaptif_koordineli-42-20261223-152208,42,10780.07,6800.5,21793.0,23044.0,287.14,6960,0,0.0,667,6960,9.58

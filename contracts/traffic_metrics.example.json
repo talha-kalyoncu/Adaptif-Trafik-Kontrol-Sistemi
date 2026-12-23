@@ -1,0 +1,20 @@
+{
+  "run_id": "S2_adaptive_seed11",
+  "scenario": "S2",
+  "mode": "adaptive",
+  "seed": 11,
+  "intersection_id": "K1",
+  "direction": "main",
+  "window_start_sec": 180.0,
+  "window_end_sec": 190.0,
+  "source_ts_ms": 1766410189115,
+  "spark_ts_ms": 1766410189790,
+  "queue_length": 11.8,
+  "avg_waiting_time_sec": 29.4,
+  "avg_speed_mps": 2.35,
+  "occupancy_pct": 64.1,
+  "vehicle_count_avg": 17.2,
+  "throughput_count": 16,
+  "records_in_window": 10,
+  "active_plan": "PLAN_BALANCED"
+}

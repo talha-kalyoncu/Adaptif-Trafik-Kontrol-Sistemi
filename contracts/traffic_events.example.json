@@ -1,0 +1,14 @@
+{
+  "decision_id": "dec_20261222_0042",
+  "run_id": "S2_adaptive_seed11",
+  "scenario": "S2",
+  "mode": "adaptive",
+  "seed": 11,
+  "intersection_id": "K1",
+  "sim_time_sec": 192.0,
+  "previous_plan": "PLAN_BALANCED",
+  "applied_plan": "PLAN_MAIN_PRIORITY",
+  "safe_phase_applied": true,
+  "source_ts_ms": 1766410189115,
+  "applied_ts_ms": 1766410190240
+}

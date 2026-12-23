@@ -1,0 +1,254 @@
+services:
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: g41-kafka
+    hostname: kafka
+    mem_limit: 512m
+    networks: [traffic-net]
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+      KAFKA_LOG_RETENTION_HOURS: 6
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  kafka-init:
+    image: apache/kafka:3.8.1
+    container_name: g41-kafka-init
+    networks: [traffic-net]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-traffic.commands}
+      TOPIC_EVENTS: ${TOPIC_EVENTS:-traffic.events}
+    volumes:
+      - ./kafka/init_topics.sh:/init_topics.sh:ro
+    entrypoint: ["/bin/sh", "/init_topics.sh"]
+    restart: "no"
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: g41-clickhouse
+    hostname: clickhouse
+    mem_limit: 768m
+    networks: [traffic-net]
+    ports:
+      - "8123:8123"
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic_db}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic_pass}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/low_memory.xml:/etc/clickhouse-server/config.d/low_memory.xml:ro
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep -q Ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  clickhouse-writer:
+    build:
+      context: .
+      dockerfile: clickhouse/Dockerfile
+    container_name: g41-clickhouse-writer
+    mem_limit: 128m
+    networks: [traffic-net]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-traffic.commands}
+      TOPIC_EVENTS: ${TOPIC_EVENTS:-traffic.events}
+      KAFKA_CONSUMER_GROUP_WRITER: ${KAFKA_CONSUMER_GROUP_WRITER:-clickhouse-writer-group}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
+      CLICKHOUSE_HTTP_PORT: ${CLICKHOUSE_HTTP_PORT:-8123}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic_db}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic_pass}
+      PLATFORM_CONFIG_PATH: /app/config/platform.yaml
+    restart: unless-stopped
+
+  spark:
+    build:
+      context: .
+      dockerfile: spark/Dockerfile
+    container_name: g41-spark
+    mem_limit: 960m
+    networks: [traffic-net]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
+      CLICKHOUSE_HTTP_PORT: ${CLICKHOUSE_HTTP_PORT:-8123}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic_db}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic_pass}
+      WINDOW_DURATION_SEC: ${WINDOW_DURATION_SEC:-10}
+      PLATFORM_CONFIG_PATH: /app/config/platform.yaml
+    restart: unless-stopped
+
+  grafana:
+    build:
+      context: ./grafana
+      dockerfile: Dockerfile
+    container_name: g41-grafana
+    mem_limit: 200m
+    networks: [traffic-net]
+    ports:
+      - "3000:3000"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
+      CLICKHOUSE_HTTP_PORT: ${CLICKHOUSE_HTTP_PORT:-8123}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic_db}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic_pass}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  # Standalone mock producer for Member 2 testing before SUMO integration
+  sample-producer:
+    profiles: ["mock"]
+    build:
+      context: .
+      dockerfile: kafka/Dockerfile
+    container_name: g41-sample-producer
+    mem_limit: 128m
+    networks: [traffic-net]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-traffic.commands}
+      TOPIC_EVENTS: ${TOPIC_EVENTS:-traffic.events}
+      SCENARIO: ${SCENARIO:-S2}
+      MODE: ${MODE:-adaptive}
+      SEED: ${SEED:-11}
+      RUN_ID: ${RUN_ID:-}
+      SAMPLE_SIM_DURATION_SEC: ${SAMPLE_SIM_DURATION_SEC:-600}
+      SAMPLE_STEP_DELAY_SEC: ${SAMPLE_STEP_DELAY_SEC:-0.5}
+      PLATFORM_CONFIG_PATH: /app/config/platform.yaml
+    restart: "no"
+
+  # Member 1 closed-loop services (started automatically with `docker compose up -d --build`)
+  controller:
+    build:
+      context: .
+      dockerfile: controller/Dockerfile
+    container_name: g41-controller
+    mem_limit: 128m
+    networks: [traffic-net]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      spark:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      KAFKA_ADRESI: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-traffic.commands}
+      KAFKA_CONSUMER_GROUP_CONTROLLER: ${KAFKA_CONSUMER_GROUP_CONTROLLER:-controller-decision-group}
+      EXPECTED_LANES: ${EXPECTED_LANES:-29}
+    restart: unless-stopped
+
+  simulation:
+    build:
+      context: .
+      dockerfile: simulation/Dockerfile
+    container_name: g41-simulation
+    mem_limit: 384m
+    networks: [traffic-net]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse-writer:
+        condition: service_started
+      spark:
+        condition: service_started
+      controller:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      KAFKA_ADRESI: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
+      KAFKA_HAM_TOPIC: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-traffic.commands}
+      TOPIC_EVENTS: ${TOPIC_EVENTS:-traffic.events}
+      SCENARIO: ${SCENARIO:-S2}
+      MODE: ${MODE:-adaptif_koordineli}
+      SEED: ${SEED:-42}
+      SIM_DURATION_SEC: ${SIM_DURATION_SEC:-240}
+      STEP_DELAY_SEC: ${STEP_DELAY_SEC:-0.25}
+    volumes:
+      - ./results:/app/results
+    restart: "no"
+
+networks:
+  traffic-net:
+    driver: bridge
+
+volumes:
+  clickhouse_data:
+  grafana_data:

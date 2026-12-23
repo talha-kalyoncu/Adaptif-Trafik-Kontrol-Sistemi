@@ -1,0 +1,57 @@
+# Modular data platform configuration (zero hardcoded topic names or intersections in code).
+
+platform_name: grup41-adaptive-traffic-data-platform
+
+kafka:
+  topics:
+    raw: traffic.raw
+    metrics: traffic.metrics
+    commands: traffic.commands
+    events: traffic.events
+  partitions:
+    raw: 3
+    metrics: 3
+    commands: 1
+    events: 1
+
+network:
+  intersections:
+    - K1
+    - K2
+    - K3
+    - K4
+    - K5
+  directions:
+    - main
+    - side
+
+streaming:
+  window_duration_sec: 10
+  watermark_sec: 2
+  trigger_interval_sec: 2
+  expected_step_sec: 1.0
+  expected_sim_duration_sec: 2400
+  expected_lanes: 29
+
+clickhouse:
+  database: traffic_db
+  tables:
+    windowed_metrics: windowed_metrics
+    control_commands: control_commands
+    applied_events: applied_events
+    stream_health: stream_health
+    experiment_summary: experiment_summary
+
+scenarios:
+  - S1
+  - S2
+  - S3
+
+modes:
+  - fixed
+  - adaptive
+
+default_seeds:
+  - 42
+  - 43
+  - 44

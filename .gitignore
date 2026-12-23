@@ -1,6 +1,25 @@
+# Python / virtual environments
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
 
+# Local secrets & runtime configuration
+.env
+
+# Spark / Kafka runtime state
+spark-checkpoint/
+*.log
+
+# Member 1 simulation outputs & local telemetry dumps
 simulation/sonuclar/
 simulation/trafik_verileri.jsonl
 simulation/trafik_analiz.jsonl
+
+# Member 2 temporary outputs (keep results/.gitkeep)
+results/tmp/
+results/*.tmp
+
+# Course / planning PDFs kept locally only
+*.pdf
