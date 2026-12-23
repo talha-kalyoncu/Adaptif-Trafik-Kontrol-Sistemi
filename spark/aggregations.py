@@ -43,6 +43,17 @@ def _iso_to_epoch_ms(ts_value: Any) -> Optional[int]:
         return None
 
 
+def _normalize_occupancy_pct(value: Any) -> float:
+    try:
+        occ = float(value or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    # SUMO traci.lane.getLastStepOccupancy() returns 0..1 fraction in older/raw exports
+    if 0.0 < occ <= 1.0:
+        occ = occ * 100.0
+    return round(occ, 3)
+
+
 def _normalize_turkish_raw(data: Dict[str, Any]) -> Dict[str, Any]:
     """Map `simulation/trafik_verisi.py` Turkish keys into the canonical contract."""
     arac_sayisi = data.get("arac_sayisi", 0)
@@ -55,7 +66,7 @@ def _normalize_turkish_raw(data: Dict[str, Any]) -> Dict[str, Any]:
 
     ort_hiz = data.get("ortalama_hiz_m_s")
     mode_raw = str(data.get("algoritma", "sabit")).strip().lower()
-    mode_norm = "fixed" if mode_raw in {"sabit", "fixed"} else ("adaptive" if mode_raw in {"adaptif", "adaptive"} else mode_raw)
+    mode_norm = "fixed" if mode_raw in {"sabit", "sabit_koordineli", "fixed"} else ("adaptive" if mode_raw in {"adaptif", "adaptif_koordineli", "adaptive"} else mode_raw)
 
     faz = data.get("faz")
     active_plan = str(data.get("active_plan") or (f"PHASE_{faz}" if faz is not None else "PLAN_BALANCED"))
@@ -73,7 +84,7 @@ def _normalize_turkish_raw(data: Dict[str, Any]) -> Dict[str, Any]:
         "halting_count": data.get("kuyruk_uzunlugu", 0),
         "total_waiting_time_sec": round(wait_num * veh_cnt_num, 3),
         "avg_speed_mps": 0.0 if ort_hiz is None else ort_hiz,
-        "occupancy_pct": data.get("doluluk_yuzde", 0.0),
+        "occupancy_pct": _normalize_occupancy_pct(data.get("doluluk_yuzde", 0.0)),
         "departed_count": data.get("departed_count", data.get("ayrilan_arac", 0)),
         "active_plan": active_plan,
     }
@@ -200,6 +211,7 @@ def aggregate_window_records(
                 "source_ts_ms": max(r["source_ts_ms"] for r in rows),
                 "spark_ts_ms": spark_ts_ms,
                 "queue_length": round(sum(r["halting_count"] for r in rows) / n, 3),
+                "max_queue_length": int(max(r["halting_count"] for r in rows)),
                 "avg_waiting_time_sec": round(avg_wait, 3),
                 "avg_speed_mps": round(sum(r["avg_speed_mps"] for r in rows) / n, 3),
                 "occupancy_pct": round(sum(r["occupancy_pct"] for r in rows) / n, 3),
@@ -210,6 +222,26 @@ def aggregate_window_records(
             }
         )
     return results
+
+
+def enrich_metrics_payload(d: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep canonical contract fields and attach Turkish aliases for decision_service.py."""
+    out = dict(d)
+    out.setdefault("max_queue_length", out.get("queue_length", 0.0))
+    out["deney_id"] = out.get("run_id")
+    out["senaryo"] = out.get("scenario")
+    out["algoritma"] = out.get("mode")
+    out["kavsak_id"] = out.get("intersection_id")
+    out["serit_id"] = out.get("direction")
+    out["pencere_baslangic"] = out.get("window_start_sec")
+    out["pencere_bitis"] = out.get("window_end_sec")
+    out["ortalama_arac_sayisi"] = out.get("vehicle_count_avg")
+    out["ortalama_kuyruk"] = out.get("queue_length")
+    out["maksimum_kuyruk"] = out.get("max_queue_length")
+    out["ortalama_bekleme_sn"] = out.get("avg_waiting_time_sec")
+    out["ortalama_hiz_m_s"] = out.get("avg_speed_mps")
+    out["ortalama_doluluk_yuzde"] = out.get("occupancy_pct")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -271,13 +303,15 @@ def parse_and_tag_raw_df(kafka_df):
         F.from_json(F.col("value").cast("string"), schema).alias("d"),
     )
 
-    tr_mode = F.when(F.lower(F.col("d.algoritma")) == "sabit", F.lit("fixed")) \
-        .when(F.lower(F.col("d.algoritma")) == "adaptif", F.lit("adaptive")) \
+    tr_mode = F.when(F.lower(F.col("d.algoritma")).isin("sabit", "sabit_koordineli"), F.lit("fixed")) \
+        .when(F.lower(F.col("d.algoritma")).isin("adaptif", "adaptif_koordineli"), F.lit("adaptive")) \
         .otherwise(F.lower(F.col("d.algoritma")))
     tr_source_ms = (F.unix_timestamp(F.to_timestamp(F.col("d.olcum_zamani"))) * 1000).cast("bigint")
     tr_veh = F.coalesce(F.col("d.arac_sayisi"), F.lit(0))
     tr_total_wait = F.coalesce(F.col("d.ortalama_bekleme_sn"), F.lit(0.0)) * tr_veh.cast("double")
     tr_plan = F.when(F.col("d.faz").isNotNull(), F.concat(F.lit("PHASE_"), F.col("d.faz").cast("string")))
+    tr_occ_raw = F.coalesce(F.col("d.doluluk_yuzde"), F.lit(0.0))
+    tr_occ_pct = F.when((tr_occ_raw > 0.0) & (tr_occ_raw <= 1.0), tr_occ_raw * 100.0).otherwise(tr_occ_raw)
 
     normalized = parsed.select(
         F.coalesce(F.col("d.run_id"), F.col("d.deney_id")).alias("run_id"),
@@ -292,7 +326,7 @@ def parse_and_tag_raw_df(kafka_df):
         F.coalesce(F.col("d.halting_count"), F.col("d.kuyruk_uzunlugu"), F.lit(0)).alias("halting_count"),
         F.coalesce(F.col("d.total_waiting_time_sec"), tr_total_wait, F.lit(0.0)).alias("total_waiting_time_sec"),
         F.coalesce(F.col("d.avg_speed_mps"), F.col("d.ortalama_hiz_m_s"), F.lit(0.0)).alias("avg_speed_mps"),
-        F.coalesce(F.col("d.occupancy_pct"), F.col("d.doluluk_yuzde"), F.lit(0.0)).alias("occupancy_pct"),
+        F.coalesce(F.col("d.occupancy_pct"), tr_occ_pct, F.lit(0.0)).alias("occupancy_pct"),
         F.coalesce(F.col("d.departed_count"), F.lit(0)).alias("departed_count"),
         F.coalesce(F.col("d.active_plan"), tr_plan, F.lit("PLAN_BALANCED")).alias("active_plan"),
     )
@@ -332,6 +366,7 @@ def build_windowed_metrics_df(valid_df, window_sec: int, watermark_sec: int = 2)
         )
         .agg(
             F.round(F.avg(F.coalesce(F.col("halting_count"), F.lit(0))), 3).alias("queue_length"),
+            F.max(F.coalesce(F.col("halting_count"), F.lit(0))).cast("int").alias("max_queue_length"),
             F.sum(F.coalesce(F.col("total_waiting_time_sec"), F.lit(0.0))).alias("_sum_wait"),
             F.sum(F.coalesce(F.col("vehicle_count"), F.lit(0))).alias("_sum_veh"),
             F.round(F.avg(F.coalesce(F.col("avg_speed_mps"), F.lit(0.0))), 3).alias("avg_speed_mps"),

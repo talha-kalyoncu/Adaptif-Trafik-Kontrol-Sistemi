@@ -24,7 +24,11 @@ from pyspark.sql import functions as F
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from aggregations import build_windowed_metrics_df, parse_and_tag_raw_df
+from aggregations import (
+    build_windowed_metrics_df,
+    enrich_metrics_payload,
+    parse_and_tag_raw_df,
+)
 from config.loader import load_platform_config
 
 logging.basicConfig(
@@ -133,7 +137,8 @@ def main() -> None:
             d = r.asDict()
             d["spark_ts_ms"] = spark_ts_ms
             d["active_plan"] = d.get("active_plan") or "PLAN_BALANCED"
-            kafka_rows.append((str(d["intersection_id"]), json.dumps(d)))
+            enriched = enrich_metrics_payload(d)
+            kafka_rows.append((str(enriched["intersection_id"]), json.dumps(enriched, ensure_ascii=False)))
 
         out_df = spark.createDataFrame(kafka_rows, ["key", "value"])
         (

@@ -9,7 +9,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "spark"))
 
-from aggregations import aggregate_window_records, validate_raw_record
+from aggregations import (
+    aggregate_window_records,
+    enrich_metrics_payload,
+    validate_raw_record,
+)
 
 
 def test_validate_raw_record_accepts_contract_example() -> None:
@@ -182,3 +186,43 @@ def test_streaming_uses_append_mode_for_deduplicated_windows() -> None:
     streaming_src = (REPO_ROOT / "spark" / "streaming.py").read_text(encoding="utf-8")
     assert 'windowed.writeStream.outputMode("append")' in streaming_src
     assert 'windowed.writeStream.outputMode("update")' not in streaming_src
+
+
+def test_occupancy_fraction_normalized_and_dual_output_keys() -> None:
+    frac_row = {
+        "deney_id": "S2-adaptif_koordineli-42-20261223",
+        "senaryo": "S2",
+        "algoritma": "adaptif_koordineli",
+        "olcum_zamani": "2026-12-23T10:00:10Z",
+        "simulasyon_zamani": 12.0,
+        "kavsak_id": "K3",
+        "serit_id": "lane_0",
+        "arac_sayisi": 4,
+        "kuyruk_uzunlugu": 3,
+        "ortalama_bekleme_sn": 10.0,
+        "ortalama_hiz_m_s": 2.5,
+        "doluluk_yuzde": 0.42,
+        "faz": 0,
+    }
+    clean, err = validate_raw_record(frac_row)
+    assert err is None and clean is not None
+    assert clean["mode"] == "adaptive"
+    assert clean["occupancy_pct"] == 42.0
+
+    win = aggregate_window_records([clean], window_sec=10, spark_ts_ms=5555)[0]
+    assert win["max_queue_length"] == 3
+    enriched = enrich_metrics_payload(win)
+    for key in (
+        "deney_id",
+        "kavsak_id",
+        "serit_id",
+        "pencere_baslangic",
+        "pencere_bitis",
+        "ortalama_kuyruk",
+        "maksimum_kuyruk",
+        "ortalama_bekleme_sn",
+        "ortalama_hiz_m_s",
+        "ortalama_doluluk_yuzde",
+    ):
+        assert key in enriched
+    assert enriched["maksimum_kuyruk"] == 3
