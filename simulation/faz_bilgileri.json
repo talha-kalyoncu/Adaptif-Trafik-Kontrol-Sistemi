@@ -1,0 +1,242 @@
+{
+    "K1": {
+        "0": {
+            "sure": 40.0,
+            "tur": "yesil",
+            "durum": "GGGrrGGGGr",
+            "yesil_seritler": [
+                "25519809#9_0",
+                "25519809#9_1",
+                "25550482#0_0",
+                "25550482#0_1",
+                "664121460#0_0",
+                "664121460#0_1"
+            ]
+        },
+        "1": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "yyyrryyyyr",
+            "yesil_seritler": []
+        },
+        "2": {
+            "sure": 40.0,
+            "tur": "yesil",
+            "durum": "rrrGGrrrrG",
+            "yesil_seritler": [
+                "159230093#0_0",
+                "25550472#0_0"
+            ]
+        },
+        "3": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "rrryyrrrry",
+            "yesil_seritler": []
+        }
+    },
+    "K2": {
+        "0": {
+            "sure": 40.0,
+            "tur": "yesil",
+            "durum": "rrGGGGGrrrr",
+            "yesil_seritler": [
+                "25519458#0_0",
+                "25519458#0_1",
+                "25519809#1_0",
+                "25519809#1_1"
+            ]
+        },
+        "1": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "rrGyyyyrrrr",
+            "yesil_seritler": []
+        },
+        "2": {
+            "sure": 40.0,
+            "tur": "yesil",
+            "durum": "GGGrrrrrrrr",
+            "yesil_seritler": [
+                "25519463#3_0"
+            ]
+        },
+        "3": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "GyGrrrrrrrr",
+            "yesil_seritler": [
+                "25519463#3_0"
+            ]
+        },
+        "4": {
+            "sure": 20.0,
+            "tur": "yesil",
+            "durum": "GrGrrGGGrrr",
+            "yesil_seritler": [
+                "25519458#0_0",
+                "25519458#0_1",
+                "25519463#3_0"
+            ]
+        },
+        "5": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "yrGrrGGyrrr",
+            "yesil_seritler": [
+                "25519458#0_0",
+                "25519458#0_1"
+            ]
+        }
+    },
+    "K3": {
+        "0": {
+            "sure": 40.0,
+            "tur": "yesil",
+            "durum": "GGrrrGGG",
+            "yesil_seritler": [
+                "1560971678_0",
+                "1560971678_1",
+                "1560971682#0_0",
+                "1560971682#0_1"
+            ]
+        },
+        "1": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "yyrrrGyy",
+            "yesil_seritler": [
+                "1560971682#0_0"
+            ]
+        },
+        "2": {
+            "sure": 20.0,
+            "tur": "yesil",
+            "durum": "rrrGGGrr",
+            "yesil_seritler": [
+                "-227746323#3_0",
+                "1560971682#0_0"
+            ]
+        },
+        "3": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "rrrGyyrr",
+            "yesil_seritler": [
+                "-227746323#3_0"
+            ]
+        },
+        "4": {
+            "sure": 15.0,
+            "tur": "yesil",
+            "durum": "GGGGrrrr",
+            "yesil_seritler": [
+                "-227746323#3_0",
+                "1560971678_0",
+                "1560971678_1"
+            ]
+        },
+        "5": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "GGyyrrrr",
+            "yesil_seritler": [
+                "1560971678_0",
+                "1560971678_1"
+            ]
+        }
+    },
+    "K4": {
+        "0": {
+            "sure": 50.0,
+            "tur": "yesil",
+            "durum": "GGGGGrrr",
+            "yesil_seritler": [
+                "1560971679#0_0",
+                "1560971679#0_1",
+                "926331559#1_0",
+                "926331559#1_1"
+            ]
+        },
+        "1": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "Gyyyyrrr",
+            "yesil_seritler": [
+                "926331559#1_0"
+            ]
+        },
+        "2": {
+            "sure": 30.0,
+            "tur": "yesil",
+            "durum": "GrrrrrGG",
+            "yesil_seritler": [
+                "1524811868#0_0",
+                "1524811868#0_1",
+                "926331559#1_0"
+            ]
+        },
+        "3": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "Grrrrryy",
+            "yesil_seritler": [
+                "926331559#1_0"
+            ]
+        }
+    },
+    "K5": {
+        "0": {
+            "sure": 40.0,
+            "tur": "yesil",
+            "durum": "GGrrrGGG",
+            "yesil_seritler": [
+                "926331556#3_0",
+                "926331556#3_1",
+                "926331558#1_0",
+                "926331558#1_1"
+            ]
+        },
+        "1": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "yyrrrGyy",
+            "yesil_seritler": [
+                "926331558#1_0"
+            ]
+        },
+        "2": {
+            "sure": 20.0,
+            "tur": "yesil",
+            "durum": "rrrGGGrr",
+            "yesil_seritler": [
+                "661903256#0_0",
+                "926331558#1_0"
+            ]
+        },
+        "3": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "rrryyyrr",
+            "yesil_seritler": []
+        },
+        "4": {
+            "sure": 15.0,
+            "tur": "yesil",
+            "durum": "GGGrrrrr",
+            "yesil_seritler": [
+                "926331556#3_0",
+                "926331556#3_1"
+            ]
+        },
+        "5": {
+            "sure": 5.0,
+            "tur": "gecis",
+            "durum": "GGyrrrrr",
+            "yesil_seritler": [
+                "926331556#3_0",
+                "926331556#3_1"
+            ]
+        }
+    }
+}

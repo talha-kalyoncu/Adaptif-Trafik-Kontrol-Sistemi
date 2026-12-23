@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2026-12-22T12:48:38.038469+03:00 by Eclipse SUMO netedit 1.29.0
+<!-- generated on 2026-12-22T15:57:38.971229+03:00 by Eclipse SUMO netedit 1.29.0
 <neteditConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/neteditConfiguration.xsd">
 
     <input>
@@ -3733,7 +3733,7 @@
         <phase duration="5"  state="yrGrrGGyrrr"/>
     </tlLogic>
     <tlLogic id="cluster_13898206876_13898206877_13898206878_245940040_#1more" type="static" programID="0" offset="0">
-        <phase duration="40" state="GGGGGrrr"/>
+        <phase duration="50" state="GGGGGrrr"/>
         <phase duration="5"  state="Gyyyyrrr"/>
         <phase duration="30" state="GrrrrrGG"/>
         <phase duration="5"  state="Grrrrryy"/>
