@@ -115,46 +115,85 @@ class ClickHouseWriterProcessor:
                 return self.table_metrics, row
 
             if topic == self.topic_commands:
-                decision_id = str(data["decision_id"])
+                run_id = str(data.get("run_id") or data["deney_id"])
+                window_end = float(data.get("window_end_sec", data.get("pencere_bitis", 0.0)))
+                decision_id = str(data.get("decision_id") or f"{run_id}_w{int(window_end)}")
                 source_ts_ms = int(data.get("source_ts_ms", 0))
-                decided_ts_ms = int(data.get("decided_ts_ms", 0))
+                decided_ts_ms = int(data.get("decided_ts_ms", int(time.time() * 1000)))
                 self._cache_command(decision_id, source_ts_ms, decided_ts_ms)
+                self._cache_command(f"{run_id}_w{int(window_end)}", source_ts_ms, decided_ts_ms)
+
+                scenario = str(data.get("scenario") or run_id.split("-")[0] or "S1")
+                mode_raw = str(data.get("mode") or data.get("algoritma") or "adaptive").lower()
+                mode = "fixed" if mode_raw in {"sabit", "sabit_koordineli", "fixed"} else ("adaptive" if mode_raw in {"adaptif", "adaptif_koordineli", "adaptive"} else mode_raw)
+                seed = int(data.get("seed", 42))
+                if "intersection_id" in data:
+                    intersection_id = str(data["intersection_id"])
+                    selected_plan = str(data.get("selected_plan", ""))
+                    reason = str(data.get("reason", ""))
+                else:
+                    faz_sureleri = data.get("faz_sureleri", {})
+                    intersection_id = "CORRIDOR"
+                    selected_plan = "COORDINATED_PLAN"
+                    reason = json.dumps(faz_sureleri, ensure_ascii=False)
+
                 row = {
                     "ts": ts,
                     "decision_id": decision_id,
-                    "run_id": str(data["run_id"]),
-                    "scenario": str(data["scenario"]),
-                    "mode": str(data["mode"]),
-                    "seed": int(data["seed"]),
-                    "intersection_id": str(data["intersection_id"]),
-                    "window_end_sec": float(data.get("window_end_sec", 0.0)),
-                    "congestion_level": str(data.get("congestion_level", "UNKNOWN")),
+                    "run_id": run_id,
+                    "scenario": scenario,
+                    "mode": mode,
+                    "seed": seed,
+                    "intersection_id": intersection_id,
+                    "window_end_sec": window_end,
+                    "congestion_level": str(data.get("congestion_level", "COORDINATED" if "faz_sureleri" in data else "UNKNOWN")),
                     "previous_plan": str(data.get("previous_plan", "")),
-                    "selected_plan": str(data.get("selected_plan", "")),
-                    "reason": str(data.get("reason", "")),
+                    "selected_plan": selected_plan,
+                    "reason": reason,
                     "source_ts_ms": source_ts_ms,
                     "decided_ts_ms": decided_ts_ms,
                 }
                 return self.table_commands, row
 
             if topic == self.topic_events:
-                decision_id = str(data.get("decision_id", ""))
+                run_id = str(data.get("run_id") or data["deney_id"])
+                window_ref = int(float(data.get("pencere_bitis", data.get("window_end_sec", 0))))
+                fallback_key = f"{run_id}_w{window_ref}"
+                decision_id = str(data.get("decision_id") or fallback_key)
+
                 cached_src, cached_dec = self._lookup_command(decision_id)
+                if cached_src == 0 and decision_id != fallback_key:
+                    cached_src, cached_dec = self._lookup_command(fallback_key)
+
                 source_ts_ms = int(data.get("source_ts_ms") or cached_src or 0)
                 decided_ts_ms = int(data.get("decided_ts_ms") or cached_dec or 0)
                 applied_ts_ms = int(data.get("applied_ts_ms", int(time.time() * 1000)))
                 e2e_ms = float(max(0, applied_ts_ms - source_ts_ms)) if source_ts_ms > 0 else 0.0
+
+                scenario = str(data.get("scenario") or run_id.split("-")[0] or "S1")
+                mode_raw = str(data.get("mode") or data.get("algoritma") or "adaptive").lower()
+                mode = "fixed" if mode_raw in {"sabit", "sabit_koordineli", "fixed"} else ("adaptive" if mode_raw in {"adaptif", "adaptif_koordineli", "adaptive"} else mode_raw)
+                seed = int(data.get("seed", 42))
+                intersection_id = str(data.get("intersection_id") or data["kavsak_id"])
+                sim_time_sec = float(data.get("sim_time_sec", data.get("simulasyon_zamani", 0.0)))
+                if "applied_plan" in data:
+                    applied_plan = str(data["applied_plan"])
+                else:
+                    faz = data.get("faz", "")
+                    sure = data.get("sure", "")
+                    applied_plan = f"PHASE_{faz}_{sure}s"
+
                 row = {
                     "ts": ts,
                     "decision_id": decision_id,
-                    "run_id": str(data["run_id"]),
-                    "scenario": str(data["scenario"]),
-                    "mode": str(data["mode"]),
-                    "seed": int(data["seed"]),
-                    "intersection_id": str(data["intersection_id"]),
-                    "sim_time_sec": float(data.get("sim_time_sec", 0.0)),
+                    "run_id": run_id,
+                    "scenario": scenario,
+                    "mode": mode,
+                    "seed": seed,
+                    "intersection_id": intersection_id,
+                    "sim_time_sec": sim_time_sec,
                     "previous_plan": str(data.get("previous_plan", "")),
-                    "applied_plan": str(data.get("applied_plan", "")),
+                    "applied_plan": applied_plan,
                     "safe_phase_applied": 1 if bool(data.get("safe_phase_applied", True)) else 0,
                     "source_ts_ms": source_ts_ms,
                     "decided_ts_ms": decided_ts_ms,

@@ -58,3 +58,35 @@ def test_skips_malformed_messages_gracefully() -> None:
     assert proc.process_message("t.metrics", b"{invalid") is None
     assert proc.process_message("t.events", json.dumps({"only": "partial"})) is None
     assert proc.malformed_count == 2
+
+
+def test_accepts_teammate_turkish_commands_and_events() -> None:
+    proc = _make_processor()
+    cmd_tr = {
+        "deney_id": "S2-adaptif_koordineli-42-20261223",
+        "pencere_bitis": 120.0,
+        "source_ts_ms": 1766480000000,
+        "decided_ts_ms": 1766480000450,
+        "faz_sureleri": {"K3": [50, 5, 20, 5, 10, 5], "K4": [55, 5, 30, 5]},
+    }
+    evt_tr = {
+        "deney_id": "S2-adaptif_koordineli-42-20261223",
+        "simulasyon_zamani": 124.0,
+        "kavsak_id": "K3",
+        "faz": 0,
+        "sure": 50,
+        "pencere_bitis": 120.0,
+        "applied_ts_ms": 1766480000900,
+    }
+    tbl_c, row_c = proc.process_message("t.commands", cmd_tr)
+    assert tbl_c == "control_commands"
+    assert row_c["scenario"] == "S2"
+    assert row_c["intersection_id"] == "CORRIDOR"
+    assert row_c["selected_plan"] == "COORDINATED_PLAN"
+
+    tbl_e, row_e = proc.process_message("t.events", evt_tr)
+    assert tbl_e == "applied_events"
+    assert row_e["intersection_id"] == "K3"
+    assert row_e["applied_plan"] == "PHASE_0_50s"
+    assert row_e["source_ts_ms"] == 1766480000000
+    assert row_e["end_to_end_latency_ms"] == 900.0
