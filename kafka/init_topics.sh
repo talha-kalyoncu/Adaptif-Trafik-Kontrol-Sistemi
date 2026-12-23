@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-BOOTSTRAP="${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+BOOTSTRAP="${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}"
 TOPIC_RAW="${TOPIC_RAW:-traffic.raw}"
 TOPIC_METRICS="${TOPIC_METRICS:-traffic.metrics}"
 TOPIC_COMMANDS="${TOPIC_COMMANDS:-traffic.commands}"
