@@ -46,6 +46,7 @@ class PlatformConfig:
     trigger_interval_sec: int
     expected_step_sec: float
     expected_sim_duration_sec: int
+    expected_lanes: int
     run_id: str
     scenario: str
     mode: str
@@ -120,7 +121,8 @@ def load_platform_config(
         watermark_sec=int(stream_cfg.get("watermark_sec", 2)),
         trigger_interval_sec=int(stream_cfg.get("trigger_interval_sec", 2)),
         expected_step_sec=float(stream_cfg.get("expected_step_sec", 1.0)),
-        expected_sim_duration_sec=int(stream_cfg.get("expected_sim_duration_sec", 600)),
+        expected_sim_duration_sec=int(stream_cfg.get("expected_sim_duration_sec", 2400)),
+        expected_lanes=int(stream_cfg.get("expected_lanes", 29)),
         run_id=run_id,
         scenario=scenario,
         mode=mode,

@@ -10,7 +10,12 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "monitoring"))
 
-from comparison import compute_comparison_table, export_figures, export_tables
+from comparison import (
+    compute_comparison_table,
+    export_figures,
+    export_tables,
+    normalize_experiment_df,
+)
 from system_metrics import compute_system_metrics, export_system_metrics
 
 
@@ -98,3 +103,30 @@ def test_comparison_18_runs_tables_and_figures(tmp_path: Path) -> None:
     )
     for fig_name in expected_figs:
         assert (tmp_path / "figures" / fig_name).exists()
+
+
+def test_comparison_reads_teammate_semicolon_turkish_csv(tmp_path: Path) -> None:
+    csv_path = tmp_path / "deney_ozetleri.csv"
+    lines = [
+        "deney_id;senaryo;algoritma;seed;simulasyon_suresi;arac_sayisi;tamamlanan;ortalama_bekleme_sn;ortalama_yolculuk_sn;ortalama_hiz_m_s;ortalama_kuyruk;toplam_durma_sayisi;throughput_arac_saat"
+    ]
+    for sc in ("S1", "S2", "S3"):
+        for alg, mult in (("sabit_koordineli", 1.0), ("adaptif_koordineli", 0.85)):
+            for seed in (42, 43, 44):
+                lines.append(
+                    f"{sc}-{alg}-{seed};{sc};{alg};{seed};2400;1000;950;{25.0*mult:.2f};{110.0*mult:.2f};{8.0/mult:.2f};{6.0*mult:.2f};{int(900*mult)};{1400/mult:.2f}"
+                )
+    csv_path.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
+
+    raw_df = pd.read_csv(csv_path, sep=None, engine="python", encoding="utf-8-sig")
+    norm_df = normalize_experiment_df(raw_df)
+    assert set(norm_df["mode"].unique()) == {"fixed", "adaptive"}
+
+    comp = compute_comparison_table(norm_df)
+    assert len(comp) == 18
+    assert all(comp["improvement_pct"] > 0)
+
+    export_tables(comp, tmp_path / "out")
+    export_figures(norm_df, comp, tmp_path / "out" / "figures")
+    assert (tmp_path / "out" / "comparison_table.tex").exists()
+    assert (tmp_path / "out" / "figures" / "waiting_time_comparison.png").exists()

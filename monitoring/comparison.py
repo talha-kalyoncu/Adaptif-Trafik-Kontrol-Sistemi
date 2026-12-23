@@ -63,8 +63,54 @@ def _load_from_json_dir(directory: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def normalize_experiment_df(df: pd.DataFrame) -> pd.DataFrame:
+    """Normalize both canonical English and teammate Turkish CSV schemas."""
+    out = df.copy()
+    rename_map = {
+        "deney_id": "run_id",
+        "senaryo": "scenario",
+        "algoritma": "mode",
+        "ortalama_bekleme_sn": "avg_waiting_time_sec",
+        "ortalama_kuyruk": "avg_queue_length_veh",
+        "ortalama_yolculuk_sn": "avg_travel_time_sec",
+        "throughput_arac_saat": "throughput_veh_per_hour",
+        "ortalama_hiz_m_s": "avg_speed_mps",
+    }
+    for src, dst in rename_map.items():
+        if src in out.columns and dst not in out.columns:
+            out = out.rename(columns={src: dst})
+
+    if "control_mode" in out.columns and "mode" not in out.columns:
+        out = out.rename(columns={"control_mode": "mode"})
+
+    if "mode" in out.columns:
+        mode_map = {
+            "sabit": "fixed",
+            "sabit_koordineli": "fixed",
+            "fixed": "fixed",
+            "adaptif": "adaptive",
+            "adaptif_koordineli": "adaptive",
+            "adaptive": "adaptive",
+        }
+        out["mode"] = out["mode"].astype(str).str.strip().str.lower().map(lambda m: mode_map.get(m, m))
+
+    if "scenario" in out.columns:
+        out["scenario"] = out["scenario"].astype(str).str.strip().str.upper()
+
+    if "avg_stops_per_veh" not in out.columns and "toplam_durma_sayisi" in out.columns and "arac_sayisi" in out.columns:
+        veh = pd.to_numeric(out["arac_sayisi"], errors="coerce").replace(0, np.nan)
+        stops = pd.to_numeric(out["toplam_durma_sayisi"], errors="coerce")
+        out["avg_stops_per_veh"] = (stops / veh).fillna(0.0)
+
+    for col, _lbl, _low in METRICS:
+        if col in out.columns:
+            out[col] = pd.to_numeric(out[col], errors="coerce")
+    return out
+
+
 def compute_comparison_table(df: pd.DataFrame) -> pd.DataFrame:
-    mode_col = "mode" if "mode" in df.columns else "control_mode"
+    df = normalize_experiment_df(df)
+    mode_col = "mode"
     rows = []
     for scenario in sorted(df["scenario"].unique()):
         sub = df[df["scenario"] == scenario]
@@ -215,13 +261,14 @@ def main() -> None:
     elif args.input_dir:
         df = _load_from_json_dir(Path(args.input_dir))
     elif args.input_csv:
-        df = pd.read_csv(args.input_csv)
+        df = pd.read_csv(args.input_csv, sep=None, engine="python", encoding="utf-8-sig")
     else:
         raise SystemExit("Specify one of --input-csv, --input-dir, or --from-clickhouse")
 
     if df.empty:
         raise SystemExit("No experiment summary rows found.")
 
+    df = normalize_experiment_df(df)
     comp = compute_comparison_table(df)
     out_dir = Path(args.out_dir)
     export_tables(comp, out_dir)

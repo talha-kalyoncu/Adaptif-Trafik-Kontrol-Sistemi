@@ -38,10 +38,11 @@ def compute_system_metrics(
     applied_events: Iterable[Dict[str, Any]],
     stream_health: Iterable[Dict[str, Any]],
     windowed_metrics: Iterable[Dict[str, Any]],
-    expected_sim_duration_sec: int = 600,
+    expected_sim_duration_sec: int = 2400,
     window_duration_sec: int = 10,
-    expected_intersections: int = 3,
+    expected_intersections: int = 5,
     expected_directions: int = 2,
+    expected_series: int | None = None,
 ) -> List[Dict[str, Any]]:
     """Aggregate per-run latency, processing rate, malformed rate, and continuity."""
     lat_by_run: Dict[str, List[float]] = defaultdict(list)
@@ -71,10 +72,13 @@ def compute_system_metrics(
         )
         win_by_run[rid].add(key)
 
+    series_count = (
+        max(1, expected_series)
+        if expected_series is not None
+        else max(1, expected_intersections) * max(1, expected_directions)
+    )
     expected_windows_per_run = (
-        int(expected_sim_duration_sec / max(1, window_duration_sec))
-        * max(1, expected_intersections)
-        * max(1, expected_directions)
+        int(expected_sim_duration_sec / max(1, window_duration_sec)) * series_count
     )
     all_runs = sorted(set(lat_by_run) | set(rate_by_run) | set(win_by_run))
     rows: List[Dict[str, Any]] = []
@@ -182,6 +186,7 @@ def main() -> None:
         window_duration_sec=cfg.window_duration_sec,
         expected_intersections=len(cfg.intersections),
         expected_directions=len(cfg.directions),
+        expected_series=cfg.expected_lanes,
     )
     export_system_metrics(rows, Path(args.out_dir))
 
