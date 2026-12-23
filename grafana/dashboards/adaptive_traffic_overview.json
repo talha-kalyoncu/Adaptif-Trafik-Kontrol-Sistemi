@@ -43,7 +43,7 @@
     {
       "id": 1,
       "type": "table",
-      "title": "K1 / K2 / K3 Güncel Durum ve Etkin Sinyal Planı",
+      "title": "K1–K5 Güncel Durum ve Etkin Sinyal Planı",
       "gridPos": { "h": 6, "w": 16, "x": 0, "y": 0 },
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
       "targets": [
@@ -135,7 +135,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "K1 / K2 / K3 Ortalama Kuyruk Uzunluğu (araç)",
+      "title": "K1–K5 Ortalama Kuyruk Uzunluğu (araç)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
       "targets": [
@@ -143,7 +143,7 @@
           "refId": "A",
           "format": 0,
           "queryType": "sql",
-          "rawSql": "SELECT ts AS time, concat(intersection_id, ' (', direction, ')') AS metric, queue_length AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' ORDER BY ts ASC"
+          "rawSql": "SELECT ts AS time, intersection_id AS metric, round(avg(queue_length), 2) AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY ts, intersection_id ORDER BY ts ASC"
         }
       ],
       "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 12 } } }
@@ -151,7 +151,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "K1 / K2 / K3 Ortalama Bekleme Süresi (sn)",
+      "title": "K1–K5 Ortalama Bekleme Süresi (sn)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
       "targets": [
@@ -159,7 +159,7 @@
           "refId": "A",
           "format": 0,
           "queryType": "sql",
-          "rawSql": "SELECT ts AS time, concat(intersection_id, ' (', direction, ')') AS metric, avg_waiting_time_sec AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' ORDER BY ts ASC"
+          "rawSql": "SELECT ts AS time, intersection_id AS metric, round(avg(avg_waiting_time_sec), 2) AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY ts, intersection_id ORDER BY ts ASC"
         }
       ],
       "fieldConfig": { "defaults": { "unit": "s", "custom": { "lineWidth": 2, "fillOpacity": 12 } } }
@@ -243,13 +243,13 @@
           "refId": "A",
           "format": 0,
           "queryType": "sql",
-          "rawSql": "SELECT ts AS time, concat(intersection_id, ' Hız (m/s)') AS metric, avg_speed_mps AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' ORDER BY ts ASC"
+          "rawSql": "SELECT ts AS time, concat(intersection_id, ' Hız (m/s)') AS metric, round(avg(avg_speed_mps), 2) AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY ts, intersection_id ORDER BY ts ASC"
         },
         {
           "refId": "B",
           "format": 0,
           "queryType": "sql",
-          "rawSql": "SELECT ts AS time, concat(intersection_id, ' Doluluk (%)') AS metric, occupancy_pct AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' ORDER BY ts ASC"
+          "rawSql": "SELECT ts AS time, concat(intersection_id, ' Doluluk (%)') AS metric, round(avg(occupancy_pct), 2) AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY ts, intersection_id ORDER BY ts ASC"
         }
       ],
       "fieldConfig": { "defaults": { "custom": { "lineWidth": 2 } } }

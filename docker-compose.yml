@@ -187,9 +187,8 @@ services:
       PLATFORM_CONFIG_PATH: /app/config/platform.yaml
     restart: "no"
 
-  # Member 1 services (activated via `--profile full` once simulation/ & controller/ are merged)
+  # Member 1 closed-loop services (started automatically with `docker compose up -d --build`)
   controller:
-    profiles: ["full"]
     build:
       context: .
       dockerfile: controller/Dockerfile
@@ -206,22 +205,18 @@ services:
     environment:
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
       KAFKA_ADRESI: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:29092}
-      KAFKA_HAM_TOPIC: ${TOPIC_RAW:-traffic.raw}
       TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
       TOPIC_COMMANDS: ${TOPIC_COMMANDS:-traffic.commands}
-      SCENARIO: ${SCENARIO:-S2}
-      MODE: ${MODE:-adaptive}
-      SEED: ${SEED:-11}
-      RUN_ID: ${RUN_ID:-}
+      KAFKA_CONSUMER_GROUP_CONTROLLER: ${KAFKA_CONSUMER_GROUP_CONTROLLER:-controller-decision-group}
+      EXPECTED_LANES: ${EXPECTED_LANES:-29}
     restart: unless-stopped
 
   simulation:
-    profiles: ["full"]
     build:
       context: .
       dockerfile: simulation/Dockerfile
     container_name: g41-simulation
-    mem_limit: 300m
+    mem_limit: 384m
     networks: [traffic-net]
     depends_on:
       kafka:
@@ -242,9 +237,10 @@ services:
       TOPIC_COMMANDS: ${TOPIC_COMMANDS:-traffic.commands}
       TOPIC_EVENTS: ${TOPIC_EVENTS:-traffic.events}
       SCENARIO: ${SCENARIO:-S2}
-      MODE: ${MODE:-adaptive}
-      SEED: ${SEED:-11}
-      RUN_ID: ${RUN_ID:-}
+      MODE: ${MODE:-adaptif_koordineli}
+      SEED: ${SEED:-42}
+      SIM_DURATION_SEC: ${SIM_DURATION_SEC:-240}
+      STEP_DELAY_SEC: ${STEP_DELAY_SEC:-0.25}
     volumes:
       - ./results:/app/results
     restart: "no"

@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+*.pdf
+simulation/sonuclar
+simulation/trafik_verileri.jsonl
+simulation/trafik_analiz.jsonl
+results/tmp
+results/figures
