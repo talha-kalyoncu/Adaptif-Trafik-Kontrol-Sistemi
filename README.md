@@ -1,6 +1,6 @@
 # Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
 
-Bu proje; **OpenStreetMap**, **Eclipse SUMO**, **Python (TraCI)**, **Apache Kafka (KRaft)**, **Apache Spark Structured Streaming**, **ClickHouse**, **Grafana** ve **Docker Compose** teknolojilerini tek bir modüler mimaride birleştirerek, makine öğrenmesi veya pekiştirmeli öğrenme kullanmadan eşik tabanlı ve koordineli adaptif trafik sinyal kontrolünü gerçekleştiren uçtan uca bir sistemdir.
+Bu projede Üsküdar Nuhkuyusu Caddesi üzerinde birbirine bağlı 5 kavşak modellendi. Amacımız trafik yoğunluğuna göre yeşil ışık sürelerini ayarlamak ve sabit zamanlı kontrol ile adaptif kontrolün sonuçlarını karşılaştırmaktır. Simülasyon SUMO ile çalışır; veriler Kafka üzerinden Spark’a, kararlar ise ayrı bir kontrol servisi üzerinden yeniden SUMO’ya gönderilir. Veriler ClickHouse’a kaydedilir ve Grafana üzerinden görüntülenir. Makine öğrenmesi kullanılmamıştır.
 
 ## Mimari ve Veri Akışı
 
@@ -18,8 +18,8 @@ OpenStreetMap (Üsküdar Nuhkuyusu, K1–K5 / 29 şerit)
                                        -> ClickHouse -> Grafana (Canlı Panel)
 ```
 
-### Temel Tasarım İlkeleri
-- **ML / RL Kullanılmaz:** Tüm kontrol kararları ölçülebilir trafik göstergelerine, ardışık pencere onayına ve *hysteresis* eşiklerine dayanır.
+### Sistem nasıl çalışıyor?
+- **Karar algoritması:** Kuyruk uzunluğu ve diğer trafik göstergeleri 10 saniyelik pencerelerde değerlendirilir. Eşikler, ardışık pencere onayı, histerezis ve 20 saniyelik minimum değişiklik aralığı kullanılır. K3 ve K4 ortak döngü ile yönetilir.
 - **Katman Ayrımı:** Analiz (`spark/`) yalnızca pencere metriklerini üretir; hiçbir TraCI veya sinyal değiştirme mantığı içermez. Karar (`controller/`) ve uygulama (`simulation/`) Kafka üzerinden ayrıştırılmıştır.
 - **Modüler Yapılandırma:** Kafka konu adları, pencere süresi, kavşak kimlikleri (`K1–K5`) ve veritabanı ayarları `.env` ve `config/platform.yaml` dosyalarından okunur.
 - **Düşük Bellek Profili (8–12 GB RAM Uyumlu):** KRaft Kafka (`512m`), Alpine ClickHouse (`768m` limit / `640 MiB` tavan), `clickhouse-writer` (`128m`), Spark `local[2]` (`960m`), Alpine Grafana (`200m`), `controller` (`128m`), `simulation` (`384m`).
@@ -38,9 +38,14 @@ Ayrıntılı Kafka kılavuzu: [kafka/README.md](kafka/README.md).
 - Docker Desktop (veya Docker Engine + Docker Compose v2)
 - En az 8 GB sistem RAM'i
 
-### 1. Ortam Dosyası
+### 1. Ortam dosyası
+Windows PowerShell:
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+Linux/macOS:
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 ```
 
 ### 2. Tüm Kapalı Çevrim Sistemi Başlatma (Tek Komut)
@@ -56,23 +61,53 @@ docker compose --profile mock up -d --build kafka kafka-init clickhouse clickhou
 ```
 
 ### 4. Senaryo ve Kontrol Modu Değiştirme
-`.env` içindeki `SCENARIO` (`S1`, `S2`, `S3`), `MODE` (`sabit_koordineli`, `adaptif_koordineli`), `SEED` (`42`, `43`, `44`), `SIM_DURATION_SEC` ve `STEP_DELAY_SEC` değerlerini değiştirip simülasyonu tekrar başlatın:
+`.env` içindeki `SCENARIO` (`S1`, `S2`, `S3`), `MODE` (`sabit_koordineli`, `adaptif_koordineli`), `SEED` (`42`, `43`, `44`), `SIM_DURATION_SEC` ve `STEP_DELAY_SEC` ayarları ile senaryo seçilebilir. Tekrarlı deneylerde eski pencere durumunun yeni koşuya karışmaması için aşağıdaki deney otomasyonu kullanılır.
+
+## Deneyler ve sonuçlar
+
+- **S1:** Normal trafik.
+- **S2:** 600–1200. saniyeler arasında trafik talebi artar.
+- **S3:** 600–1200. saniyeler arasında bir şerit kapatılır.
+
+Nihai değerlendirme, Docker üzerinde S1/S2/S3 × sabit/adaptif × 42/43/44 tohumları ile yapılır. Her koşu 2400 simülasyon saniyesidir; `STEP_DELAY_SEC=0.25` ile yaklaşık 3–4 saat sürer. Her koşudan önce Spark ve karar servisi yeniden oluşturulur; eski ClickHouse verileri korunur. Windows uyku modu deney boyunca devre dışı olmalıdır.
+
 ```bash
-docker compose up -d --force-recreate simulation
+# Kısa Docker ön testi
+python experiments/docker_deneyleri.py --hizli
+
+# Tam Docker deney grubu; yarıda kesilirse aynı batch adıyla devam edilebilir
+python experiments/docker_deneyleri.py --batch final-20261224
 ```
 
-## Deneyler (18 Koşum), Sistem Metrikleri ve Karşılaştırma Grafikleri
+Sonuçlar `results/tmp/docker_deneyleri/final-20261224/` altında her koşu için ayrı XML, JSONL ve iki CSV dosyası olarak saklanır. Nihai CSV'lerin depoya alınmış kopyaları:
+
+- `results/summary_18_runs_docker.csv`: trafik performansı (CO₂ dahil)
+- `results/system_metrics_18_runs_docker.csv`: uçtan uca gecikme, işlem hızı, ham kayıt kapsaması ve pencere sürekliliği
+
+Yerel deney sonuçlarını da `results/summary_18_runs.csv` dosyasında sakladık. İlk aşamada algoritmayı yerel olarak test ettik. Daha sonra Kafka ve Spark dahil bütün sistemi Docker üzerinde aynı 18 deneyle çalıştırdık. Nihai değerlendirmede Docker sonuçları kullanılmıştır. 18 koşunun her birinde 69.600 ham kayıt üretilmiş ve işlenmiştir; toplam 1.252.800 kayıt, hatalı kayıt 0. Pencere sürekliliği %99,58'dir (son pencere watermark nedeniyle kapanmaz). Sabit yöntemde adaptif komut uygulanmadığı için uçtan uca kontrol gecikmesi uygulanabilir değildir.
 
 ```bash
-# 18 koşum (S1/S2/S3 x sabit_koordineli/adaptif_koordineli x 3 tohum)
-python experiments/deneyleri_calistir.py
-
-# ClickHouse üzerinden sistem performans metrikleri (E2E gecikme, kayıt/sn, süreklilik)
-python monitoring/system_metrics.py --out-dir results
-
-# Karşılaştırma tabloları (CSV/MD/LaTeX) ve yüksek çözünürlüklü PNG grafikler
-python monitoring/comparison.py --input-csv results/summary_18_runs.csv --out-dir results
+# Grafana deney panelini nihai CSV dosyalarından yeniden üretme
+python monitoring/make_experiment_dashboard.py
+docker compose restart grafana
 ```
+
+Grafana'da **Traffic Platform** klasöründe canlı trafik paneli ve **Grup 41 - Deneysel Performans Karşılaştırması** paneli bulunur. İkincisi tamamlanmış 18 Docker deneyini senaryo ve tohum filtreleriyle gösterir.
+
+
+### Yerel ve Docker sonuçlarının karşılaştırılması
+
+Ortalama bekleme süresine göre sonuçlar (saniye):
+
+| Senaryo | Sabit kontrol | Yerel adaptif | Docker adaptif | Yerel iyileşme | Docker iyileşme |
+|---|---:|---:|---:|---:|---:|
+| S1 | 44.62 | 33.55 | 33.51 | %24.82 | %24.91 |
+| S2 | 62.57 | 41.68 | 51.86 | %33.39 | %17.12 |
+| S3 | 45.26 | 33.03 | 34.67 | %27.01 | %23.39 |
+
+Docker testlerinde adaptif kontrol üç senaryoda da sabit kontrolden daha iyi sonuç verdi. S2'de yerel test kadar büyük bir iyileşme elde edemedik. Yerel testte karar doğrudan uygulanırken Docker sisteminde verinin Kafka ve Spark üzerinden geçmesi, güvenli faz geçişi ve cooldown gibi etkenler vardır. Bu farkın tek bir nedeni olduğunu söyleyemeyiz; nedenleri ayrı ayrı deneylerle ölçmedik. Docker deneyleri gerçek dağıtık bir sistemin gecikmelerini içerir ama gerçek bir şehirde yapılmış saha deneyi değildir.
+
+Diğer trafik metrikleri için [Docker karşılaştırma tablosu](results/comparison_table_docker.md) ve [yerel/Docker karşılaştırması](results/local_docker_comparison.md) incelenebilir.
 
 ## Doğrulama ve Testler
 
