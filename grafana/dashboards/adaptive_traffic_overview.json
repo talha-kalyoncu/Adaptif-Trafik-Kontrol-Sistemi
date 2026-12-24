@@ -3,7 +3,10 @@
     "list": [
       {
         "builtIn": 1,
-        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
         "enable": true,
         "hide": true,
         "iconColor": "rgba(0, 211, 255, 1)",
@@ -19,14 +22,23 @@
   "links": [],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["grup41", "kafka", "spark", "clickhouse", "adaptive-traffic"],
+  "tags": [
+    "grup41",
+    "kafka",
+    "spark",
+    "clickhouse",
+    "adaptive-traffic"
+  ],
   "templating": {
     "list": [
       {
         "name": "run_id",
         "type": "query",
         "label": "Koşu Kimliği (run_id)",
-        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-traffic"
+        },
         "query": "SELECT DISTINCT run_id FROM traffic_db.windowed_metrics ORDER BY run_id DESC",
         "refresh": 2,
         "includeAll": false,
@@ -34,34 +46,59 @@
       }
     ]
   },
-  "time": { "from": "now-30m", "to": "now" },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
   "timezone": "browser",
   "title": "Grup 41 — Gerçek Zamanlı Adaptif Trafik Veri Platformu",
   "uid": "grup41-adaptive-traffic",
-  "version": 1,
+  "version": 2,
   "panels": [
     {
       "id": 1,
       "type": "table",
       "title": "K1–K5 Güncel Durum ve Etkin Sinyal Planı",
-      "gridPos": { "h": 6, "w": 16, "x": 0, "y": 0 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 6,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
           "format": 1,
           "queryType": "sql",
-          "rawSql": "SELECT m.intersection_id AS \"Kavşak\", round(avg(m.queue_length), 2) AS \"Ort. Kuyruk\", round(avg(m.avg_waiting_time_sec), 2) AS \"Ort. Bekleme (sn)\", round(avg(m.avg_speed_mps), 2) AS \"Ort. Hız (m/s)\", round(avg(m.occupancy_pct), 1) AS \"Doluluk (%)\", anyLast(coalesce(nullIf(e.applied_plan, ''), m.active_plan)) AS \"Etkin Plan\", max(m.window_end_sec) AS \"Sim Zamanı (sn)\" FROM traffic_db.windowed_metrics AS m LEFT JOIN (SELECT intersection_id, applied_plan FROM traffic_db.applied_events WHERE run_id = '$run_id' ORDER BY ts DESC LIMIT 1 BY intersection_id) AS e ON m.intersection_id = e.intersection_id WHERE m.run_id = '$run_id' AND m.window_end_sec = (SELECT max(window_end_sec) FROM traffic_db.windowed_metrics WHERE run_id = '$run_id') GROUP BY m.intersection_id ORDER BY m.intersection_id"
+          "rawSql": "SELECT m.intersection_id AS \"Kavşak\", round(avg(m.queue_length), 2) AS \"Ort. Kuyruk\", round(avg(m.avg_waiting_time_sec), 2) AS \"Ort. Bekleme (sn)\", round(avg(m.avg_speed_mps), 2) AS \"Ort. Hız (m/s)\", round(avg(m.occupancy_pct), 1) AS \"Doluluk (%)\", anyLast(if(m.mode = 'fixed', 'Sabit zamanlı', coalesce(nullIf(e.applied_plan, ''), 'Henüz karar uygulanmadı'))) AS \"Etkin Plan\", max(m.window_end_sec) AS \"Sim Zamanı (sn)\" FROM traffic_db.windowed_metrics AS m LEFT JOIN (SELECT intersection_id, applied_plan FROM traffic_db.applied_events WHERE run_id = '$run_id' ORDER BY ts DESC LIMIT 1 BY intersection_id) AS e ON m.intersection_id = e.intersection_id INNER JOIN (SELECT intersection_id, max(window_end_sec) AS last_window FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY intersection_id) AS w ON m.intersection_id = w.intersection_id AND m.window_end_sec = w.last_window WHERE m.run_id = '$run_id' GROUP BY m.intersection_id ORDER BY m.intersection_id"
         }
       ],
-      "fieldConfig": { "defaults": { "custom": { "align": "center" } } }
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center"
+          }
+        }
+      }
     },
     {
       "id": 2,
       "type": "stat",
       "title": "Ort. E2E Gecikme (ms)",
-      "gridPos": { "h": 3, "w": 4, "x": 16, "y": 0 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -76,9 +113,18 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 1500 },
-              { "color": "red", "value": 3000 }
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1500
+              },
+              {
+                "color": "red",
+                "value": 3000
+              }
             ]
           }
         }
@@ -88,8 +134,16 @@
       "id": 3,
       "type": "stat",
       "title": "P95 E2E Gecikme (ms)",
-      "gridPos": { "h": 3, "w": 4, "x": 20, "y": 0 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -98,14 +152,30 @@
           "rawSql": "SELECT round(quantile(0.95)(end_to_end_latency_ms), 1) AS \"P95 (ms)\" FROM traffic_db.applied_events WHERE run_id = '$run_id' AND end_to_end_latency_ms > 0"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "ms", "color": { "mode": "fixed", "fixedColor": "orange" } } }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        }
+      }
     },
     {
       "id": 4,
       "type": "stat",
       "title": "İşlenen Kayıt / Saniye",
-      "gridPos": { "h": 3, "w": 4, "x": 16, "y": 3 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 16,
+        "y": 3
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -114,30 +184,63 @@
           "rawSql": "SELECT round(avg(records_per_sec), 2) AS \"Kayıt/sn\" FROM traffic_db.stream_health WHERE run_id = '$run_id'"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "fixed", "fixedColor": "blue" } } }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        }
+      }
     },
     {
       "id": 5,
       "type": "stat",
       "title": "Plan Değişimi / Hatalı Kayıt",
-      "gridPos": { "h": 3, "w": 4, "x": 20, "y": 3 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 3
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
           "format": 1,
           "queryType": "sql",
-          "rawSql": "SELECT (SELECT count() FROM traffic_db.applied_events WHERE run_id = '$run_id') AS \"Uygulanan Plan\", (SELECT sum(malformed_records) FROM traffic_db.stream_health WHERE run_id = '$run_id') AS \"Hatalı Kayıt\""
+          "rawSql": "SELECT (SELECT count() FROM traffic_db.applied_events WHERE run_id = '$run_id' AND end_to_end_latency_ms > 0) AS \"Uygulanan değişiklik\", (SELECT sum(malformed_records) FROM traffic_db.stream_health WHERE run_id = '$run_id') AS \"Hatalı Kayıt\""
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "none", "color": { "mode": "fixed", "fixedColor": "purple" } } }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        }
+      },
+      "description": "Gerçek komutla eşleşen süre/plan değişiklikleri; sıradan faz geçişleri dahil değildir."
     },
     {
       "id": 6,
       "type": "timeseries",
       "title": "K1–K5 Ortalama Kuyruk Uzunluğu (araç)",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -146,14 +249,30 @@
           "rawSql": "SELECT ts AS time, intersection_id AS metric, round(avg(queue_length), 2) AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY ts, intersection_id ORDER BY ts ASC"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 12 } } }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12
+          }
+        }
+      }
     },
     {
       "id": 7,
       "type": "timeseries",
       "title": "K1–K5 Ortalama Bekleme Süresi (sn)",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -162,14 +281,30 @@
           "rawSql": "SELECT ts AS time, intersection_id AS metric, round(avg(avg_waiting_time_sec), 2) AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY ts, intersection_id ORDER BY ts ASC"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "s", "custom": { "lineWidth": 2, "fillOpacity": 12 } } }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12
+          }
+        }
+      }
     },
     {
       "id": 8,
       "type": "state-timeline",
-      "title": "Gerçekleşen Kontrol Değişiklikleri Zaman Çizelgesi (applied_events)",
-      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 14 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "title": "Kaydedilen faz geçişleri / kontrol değişiklikleri",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -184,10 +319,22 @@
             {
               "type": "value",
               "options": {
-                "PLAN_BALANCED": { "color": "green", "text": "Dengeli" },
-                "PLAN_MAIN_PRIORITY": { "color": "blue", "text": "Ana Arter Öncelikli" },
-                "PLAN_SIDE_RELIEF": { "color": "orange", "text": "Yan Yol Eritme" },
-                "PLAN_HEAVY_CYCLE": { "color": "red", "text": "Yüksek Çevrim" }
+                "PLAN_BALANCED": {
+                  "color": "green",
+                  "text": "Dengeli"
+                },
+                "PLAN_MAIN_PRIORITY": {
+                  "color": "blue",
+                  "text": "Ana Arter Öncelikli"
+                },
+                "PLAN_SIDE_RELIEF": {
+                  "color": "orange",
+                  "text": "Yan Yol Eritme"
+                },
+                "PLAN_HEAVY_CYCLE": {
+                  "color": "red",
+                  "text": "Yüksek Çevrim"
+                }
               }
             }
           ]
@@ -198,8 +345,16 @@
       "id": 9,
       "type": "timeseries",
       "title": "Uçtan Uca Gecikme (source_ts_ms → applied_ts_ms)",
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -208,14 +363,29 @@
           "rawSql": "SELECT ts AS time, intersection_id AS metric, end_to_end_latency_ms AS value FROM traffic_db.applied_events WHERE run_id = '$run_id' AND end_to_end_latency_ms > 0 ORDER BY ts ASC"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "lineWidth": 2 } } }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "lineWidth": 2
+          }
+        }
+      }
     },
     {
       "id": 10,
       "type": "timeseries",
       "title": "Akış İşleme Hızı (Kayıt/sn) ve Veri Akış Sürekliliği",
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -230,14 +400,30 @@
           "rawSql": "SELECT ts AS time, 'Hatalı Kayıt' AS metric, malformed_records AS value FROM traffic_db.stream_health WHERE run_id = '$run_id' ORDER BY ts ASC"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 12 } } }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12
+          }
+        }
+      }
     },
     {
       "id": 11,
       "type": "timeseries",
       "title": "Ortalama Hız (m/s) ve Doluluk (%) Trendleri",
-      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 28 },
-      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-traffic" },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
       "targets": [
         {
           "refId": "A",
@@ -252,7 +438,13 @@
           "rawSql": "SELECT ts AS time, concat(intersection_id, ' Doluluk (%)') AS metric, round(avg(occupancy_pct), 2) AS value FROM traffic_db.windowed_metrics WHERE run_id = '$run_id' GROUP BY ts, intersection_id ORDER BY ts ASC"
         }
       ],
-      "fieldConfig": { "defaults": { "custom": { "lineWidth": 2 } } }
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2
+          }
+        }
+      }
     }
   ]
 }
