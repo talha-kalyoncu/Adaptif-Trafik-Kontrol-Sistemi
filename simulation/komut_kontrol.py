@@ -5,10 +5,17 @@ from sinyal_kontrol import fazlari_oku
 
 class KomutKontrol:
 
-    def __init__(self, kavsaklar, deney_id):
+    def __init__(self, kavsaklar, deney_id, cooldown_sn=20):
 
         self.kavsaklar = kavsaklar
         self.deney_id = deney_id
+
+        self.cooldown_sn = cooldown_sn
+
+        self.son_degisim = {
+            ad: float("-inf")
+            for ad in kavsaklar
+        }
 
         self.fazlar = {
             ad: fazlari_oku(kimlik)
@@ -118,16 +125,32 @@ class KomutKontrol:
         if k3_basladi != k4_basladi:
             raise RuntimeError("K3-K4 koordinasyonu bozuldu.")
 
+        ortak_degisti = False
+
         # ortak döngü başladığında yeni planı etkinleştir
         if k3_basladi and k4_basladi:
 
-            for ad in ["K3", "K4"]:
+            plan_degisti = any(
+                self.aktif_plan[ad] != self.bekleyen_plan[ad]
+                for ad in ["K3", "K4"]
+            )
 
-                self.aktif_plan[ad] = (
-                    self.bekleyen_plan[ad].copy()
-                )
+            if (
+                plan_degisti
+                and zaman - self.son_degisim["K3"] >= self.cooldown_sn
+            ):
 
-            self.aktif_ortak_pencere = self.son_pencere
+                for ad in ["K3", "K4"]:
+                    self.aktif_plan[ad] = (
+                        self.bekleyen_plan[ad].copy()
+                    )
+
+                    self.son_degisim[ad] = zaman
+
+                self.aktif_ortak_pencere = self.son_pencere
+                ortak_degisti = True
+
+                print(f"[{zaman}] K3-K4 ortak plan degisti.")
 
         olaylar = []
 
@@ -138,15 +161,31 @@ class KomutKontrol:
 
             bilgi = self.fazlar[ad][faz]
 
+            pencere_ref = 0
+            if ad in ["K3", "K4"] and ortak_degisti and faz == 0:
+                pencere_ref = self.aktif_ortak_pencere
+
             # bağımsız kavşaklar
             if ad not in ["K3", "K4"]:
 
                 if bilgi["tur"] != "yesil":
                     continue
 
-                self.aktif_plan[ad][faz] = (
-                    self.bekleyen_plan[ad][faz]
-                )
+                eski_sure = self.aktif_plan[ad][faz]
+                yeni_sure = self.bekleyen_plan[ad][faz]
+
+                if eski_sure != yeni_sure:
+
+                    if zaman - self.son_degisim[ad] >= self.cooldown_sn:
+
+                        self.aktif_plan[ad][faz] = yeni_sure
+                        self.son_degisim[ad] = zaman
+                        pencere_ref = self.son_pencere
+
+                        print(f"[{zaman}] {ad} plan degisti.")
+
+                    else:
+                        print(f"[{zaman}] {ad} cooldown aktif.")
 
             sure = self.aktif_plan[ad][faz]
 
@@ -165,11 +204,7 @@ class KomutKontrol:
                 "kavsak_id": ad,
                 "faz": faz,
                 "sure": sure,
-                "pencere_bitis": (
-                    self.aktif_ortak_pencere
-                    if ad in ["K3", "K4"]
-                    else self.son_pencere
-                )
+                "pencere_bitis": pencere_ref
             }
 
             olaylar.append(olay)
