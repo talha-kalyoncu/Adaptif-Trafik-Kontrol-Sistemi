@@ -16,7 +16,7 @@ Sabit zamanlı sinyal planları trafik talebi değiştiğinde yeşil sürelerini
 
 ![SUMO simülasyonu ve beş kavşak](docs/figures/sumo_simulasyon.png)
 
-*Şekil 1. SUMO'da modellenen Nuhkuyusu Caddesi. Yeşil dairelerle izlenen beş kavşak işaretlenmiştir. Yol geometrisi kaynağı: OpenStreetMap katkıcıları (ODbL).*
+*Şekil 1. SUMO'da modellenen Nuhkuyusu Caddesi.*
 
 ![Yakın kavşaklar arasındaki trafik kuyruğu](docs/figures/sorunluyer.png)
 
